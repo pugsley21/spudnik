@@ -1,0 +1,19 @@
+# Spudnik: renames finished movie downloads and moves them to a "ready" folder.
+# Only the folders and mounts live here. Everything else (TMDb key, dry run, scan times,
+# notifications...) is set in the web UI at http://<server>:5050 (the cog, top right).
+services:
+  spudnik:
+    image: ghcr.io/pugsley21/spudnik:latest
+    container_name: spudnik
+    restart: unless-stopped
+    user: "1000:1000"                      # a user that can read and write your media folders
+    environment:
+      - TZ=Etc/UTC                         # your timezone, e.g. Europe/London
+      - INPUT_DIR=/media/downloads/movies  # where finished downloads land
+      - OUTPUT_DIR=/media/movies_ready     # where renamed movies go
+      - MEDIA_ROOT_HOST=/srv/media         # display only: what /media is on the host
+    volumes:
+      - ./config:/config
+      - /srv/media:/media                  # one mount holding both folders = instant moves
+    ports:
+      - 5050:5050

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spudnik</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2c3038; --text:#e6e6e6; --dim:#9aa0aa; --acc:#e8a33d; --ok:#5fb36b; --warn:#d9894a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; justify-content:space-between; padding:14px 22px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:20px; letter-spacing:.3px; } header h1 span { color:var(--acc); }
+  main { max-width:1150px; margin:0 auto; padding:18px 22px 60px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:18px; }
+  h2 { margin:0 0 10px; font-size:15px; color:var(--acc); }
+  table { width:100%; border-collapse:collapse; } td, th { text-align:left; padding:6px 8px; border-top:1px solid var(--line); vertical-align:top; }
+  th { color:var(--dim); font-weight:600; border-top:none; }
+  .dim { color:var(--dim); } .tag { font-size:12px; padding:1px 7px; border-radius:10px; border:1px solid var(--line); }
+  .review { color:var(--warn); } .queued { color:var(--ok); border-color:var(--ok); } .ignored { color:var(--dim); }
+  button, input { font:inherit; } input { background:#111317; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:5px 8px; }
+  button { background:#2a2e36; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:5px 11px; cursor:pointer; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#1a1a1a; font-weight:600; }
+  .item { border-top:1px solid var(--line); padding:12px 0; } .item:first-of-type { border-top:none; }
+  .item h3 { margin:0 0 4px; font-size:14px; word-break:break-all; }
+  .cands { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; margin:10px 0; }
+  .cand { display:flex; gap:10px; background:#171a1f; border:1px solid var(--line); border-radius:6px; padding:8px; }
+  .cand img { width:54px; height:81px; object-fit:cover; border-radius:3px; background:#222; }
+  .cand form { margin-top:6px; } .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .flash { background:#2a2414; border:1px solid var(--acc); padding:8px 12px; border-radius:6px; margin-bottom:14px; }
+  .cog { background:none; border:1px solid transparent; padding:4px; line-height:0; color:var(--dim); border-radius:6px; }
+  .cog:hover, .cog:focus-visible, .cog.active { color:var(--acc); border-color:var(--line); }
+  a.cog { display:inline-flex; }
+  .pager { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-top:12px; flex-wrap:wrap; }
+  .pager a, .btnlink { color:var(--text); background:#2a2e36; border:1px solid var(--line); border-radius:5px; padding:5px 11px; text-decoration:none; }
+  .pager .off { opacity:.4; pointer-events:none; }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:0; width:min(900px, 95vw); max-height:92vh; }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  .dlg-head { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; border-bottom:1px solid var(--line); }
+  .dlg-head h2 { margin:0; } .dlg-body { padding:14px 16px; }
+  .set-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:12px 18px; margin:4px 0 6px; }
+  .set { display:flex; flex-direction:column; gap:4px; } .set-label { font-weight:600; }
+  .set .dim { font-size:12px; } select, textarea { font:inherit; background:#111317; color:var(--text); border:1px solid var(--line); border-radius:5px; padding:5px 8px; }
+  textarea { width:100%; resize:vertical; font-family:ui-monospace, Consolas, monospace; font-size:12px; }
+  code { background:#111317; padding:0 4px; border-radius:3px; }
+  .picker { background:#111317; border:1px solid var(--line); border-radius:6px; margin-top:4px; }
+  .picker .pk-head { display:flex; gap:6px; align-items:center; padding:6px 8px; border-bottom:1px solid var(--line); font-size:12px; word-break:break-all; }
+  .picker .pk-list { max-height:220px; overflow:auto; }
+  .picker .pk-item { display:block; width:100%; text-align:left; border:none; border-radius:0; background:none; padding:5px 10px; }
+  .picker .pk-item:hover, .picker .pk-item:focus-visible { background:#22262e; }
+  .picker .pk-foot { display:flex; gap:6px; justify-content:flex-end; padding:6px 8px; border-top:1px solid var(--line); }
+  hr.sep { border:none; border-top:1px solid var(--line); margin:14px 0; }
+  .cfg { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:4px 16px; }
+</style>
+</head>
+<body>
+<header>
+  <a href="/" class="row" style="color:inherit;text-decoration:none" title="Spudnik home"><img src="/static/logo.svg" alt="" width="40" height="40" style="border-radius:9px"><h1><span>Spud</span>nik</h1><span class="dim" style="margin-left:6px">Movie Renamer</span></a>
+  <div class="row">
+    {% if dry_run %}<span class="tag" style="color:var(--acc);border-color:var(--acc)">DRY RUN</span>{% endif %}
+    <span class="dim">Last scan: {{ last_scan|when }}{% if busy %} (scanning now){% endif %}</span>
+    <form method="post" action="/scan"><button class="primary">Scan now</button></form>
+    <a class="cog{% if view == 'history' %} active{% endif %}" href="/history" title="History" aria-label="History">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+    </a>
+    <button class="cog" type="button" id="open-settings" title="Settings" aria-label="Settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+</header>
+<main>
+  {% set msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}
+  {% if not key_set %}<div class="flash">No TMDb API key yet. <a href="#settings" style="color:var(--acc)">Open Settings</a> and paste one in.</div>{% endif %}
+
+  {% if view == "history" %}
+  <section>
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <div class="row"><a class="btnlink" href="/">&larr; Back</a><h2 style="margin:0">History <span class="dim" style="font-weight:400">({{ total }}{% if q %} matching{% endif %})</span></h2></div>
+      <form method="get" action="/history" class="row"><input name="q" value="{{ q }}" placeholder="Search folder or movie" size="28">
+        <button>Search</button>{% if q %}<a class="dim" href="/history">Clear</a>{% endif %}</form>
+    </div>
+    {% if not history %}<p class="dim">{{ "Nothing matches that search." if q else "Nothing moved yet." }}</p>{% else %}
+    <table>
+      <tr><th>When</th><th>From</th><th>To</th><th>How</th></tr>
+      {% for h in history %}
+      <tr><td class="dim" style="white-space:nowrap">{{ h.ts|when }}</td><td style="word-break:break-all">{{ h.source }}</td>
+          <td><a style="color:var(--text)" href="https://www.themoviedb.org/movie/{{ h.tmdb_id }}" target="_blank" rel="noopener">{{ h.dest.split('/')[-1] }}</a>{% if h.note %}<div class="dim">{{ h.note }}</div>{% endif %}</td>
+          <td class="dim">{{ h.how }}</td></tr>
+      {% endfor %}
+    </table>
+    {% if pages > 1 %}
+    <div class="pager">
+      <a class="{{ 'off' if page <= 1 }}" href="?page={{ page - 1 }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">&larr; Newer</a>
+      <span class="dim">Page {{ page }} of {{ pages }}</span>
+      <a class="{{ 'off' if page >= pages }}" href="?page={{ page + 1 }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Older &rarr;</a>
+    </div>
+    {% endif %}
+    {% endif %}
+  </section>
+  {% else %}
+  <section>
+    <h2>Needs your attention ({{ items|length }})</h2>
+    {% if not items %}<p class="dim">Nothing waiting. Everything found so far has been sorted.</p>{% endif %}
+    {% for it in items %}
+    <div class="item" id="item{{ it.id }}">
+      <h3>{{ it.name }}</h3>
+      <div class="dim"><span class="tag {{ it.status }}">{{ it.status }}</span> {{ it.reason }}
+        {% if it.guess.title %} &middot; read as "{{ it.guess.title }}"{% if it.guess.year %} ({{ it.guess.year }}){% endif %}{% endif %}</div>
+      {% if it.status == 'review' %}
+      {% if it.candidates %}
+      <div class="cands">
+        {% for c in it.candidates %}
+        <div class="cand">
+          {% if c.poster %}<img src="https://image.tmdb.org/t/p/w92{{ c.poster }}" alt="">{% else %}<img alt="">{% endif %}
+          <div>
+            <strong>{{ c.title }}</strong> <span class="dim">({{ c.year or '?' }})</span>
+            {% if c.original_title and c.original_title != c.title %}<div class="dim">{{ c.original_title }}</div>{% endif %}
+            <div class="dim" style="font-size:12px">{{ c.overview[:110] }}{% if c.overview|length > 110 %}...{% endif %}</div>
+            <form method="post" action="/item/{{ it.id }}/choose"><input type="hidden" name="tmdb_id" value="{{ c.id }}"><button class="primary">This one</button></form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="row">
+        <form method="post" action="/item/{{ it.id }}/search" class="row">
+          <input name="q" value="{{ it.guess.title or '' }}" placeholder="Title, IMDb ID or IMDb link" size="34">
+          <input name="year" value="{{ it.guess.year or '' }}" placeholder="Year" size="5">
+          <button>Search TMDb</button>
+        </form>
+        <form method="post" action="/item/{{ it.id }}/retry"><button>Retry</button></form>
+        <form method="post" action="/item/{{ it.id }}/ignore"><button>Ignore</button></form>
+      </div>
+      {% elif it.status == 'ignored' %}
+      <div class="row" style="margin-top:6px"><form method="post" action="/item/{{ it.id }}/retry"><button>Stop ignoring</button></form></div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+
+  {% if waiting %}
+  <section>
+    <h2>Waiting to be processed ({{ waiting|length }})</h2>
+    <p class="dim">New, or still being written. Each item is processed once it has been unchanged for the settle time.</p>
+    <ul>{% for w in waiting %}<li>{{ w }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+
+
+
+  <p class="dim" style="margin:-6px 0 0">{{ recent }} movie{{ "" if recent == 1 else "s" }} sorted in the last 24 hours. <a style="color:var(--acc)" href="/history">See the History</a></p>
+  {% endif %}
+  <footer class="dim" style="text-align:center;font-size:12px;margin:28px 0 8px">
+    <a href="https://github.com/pugsley21/spudnik" style="color:inherit">Spudnik</a> &middot;
+    This product uses the <a href="https://www.themoviedb.org/" target="_blank" rel="noopener" style="color:inherit">TMDB</a> API but is not endorsed or certified by TMDB.
+  </footer>
+</main>
+  <dialog id="settings">
+    <div class="dlg-head"><h2>Settings</h2><button type="button" class="cog" id="close-settings" title="Close" aria-label="Close" style="font-size:20px;line-height:1;padding:2px 8px">&times;</button></div>
+    <div class="dlg-body">
+    {% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}
+    <form method="post" action="/settings/tmdb" class="row" style="margin-bottom:12px"><input type="hidden" name="back" value="{{ request.full_path if view == 'history' else '/' }}">
+      <span class="dim">TMDb API key:</span>
+      <input type="password" name="key" placeholder="{{ 'Paste a new key to replace the current one' if key_set else 'Paste your TMDb API key' }}" size="46" autocomplete="off">
+      <button class="primary" name="action" value="save">Save</button>
+      {% if key_set %}<button name="action" value="test">Test current key</button>{% endif %}
+      <a class="dim" href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Get a free key</a>
+    </form>
+    <hr class="sep">
+    <form method="post" action="/settings/dryrun" class="row" style="margin-bottom:12px"><input type="hidden" name="back" value="{{ request.full_path if view == 'history' else '/' }}">
+      <label class="row" style="gap:6px;cursor:pointer"><input type="checkbox" name="dry_run" {% if dry_run %}checked{% endif %}
+        onchange="if (this.checked || confirm('Turn off dry run? Spudnik will start renaming and moving files for real.')) this.form.submit(); else this.checked = true;">
+        <span>Dry run</span></label>
+      <span class="dim">{{ "On: nothing is changed, the History shows what would happen." if dry_run else "Off: matched movies are renamed and moved." }}</span>
+    </form>
+    <hr class="sep">
+    <form method="post" action="/settings/general"><input type="hidden" name="back" value="{{ request.full_path if view == 'history' else '/' }}">
+      <div class="set-grid">
+      {% for f, spec in fields.items() if f != "dry_run" %}
+        {% set v = conf|attr(f) %}
+        <label class="set" for="f_{{ f }}">
+          <span class="set-label">{{ spec.label }}
+            {% if conf.source[f] == "web UI" %}<span class="dim" title="Changed here. Default ({{ conf.default_from(f) }}): {{ (conf.env_values[f]|length ~ ' URL(s)') if spec.kind == 'urls' else ('%g'|format(conf.env_values[f]) if spec.kind == 'number' else conf.env_values[f]) }}">&#9679;</span>{% endif %}</span>
+          {% if spec.kind == "bool" %}
+            <span class="row" style="gap:6px"><input type="checkbox" id="f_{{ f }}" name="{{ f }}" {% if v %}checked{% endif %}> <span class="dim">{{ spec.help }}</span></span>
+          {% elif spec.kind == "choice" %}
+            <select id="f_{{ f }}" name="{{ f }}">{% if v not in spec.options %}<option value="{{ v }}" selected>{{ v }}</option>{% endif %}{% for k, lbl in spec.options.items() %}<option value="{{ k }}" {% if v == k %}selected{% endif %}>{{ lbl }}{% if f == "language" %} ({{ k }}){% endif %}</option>{% endfor %}</select>
+            {% if spec.help %}<span class="dim">{{ spec.help }}</span>{% endif %}
+          {% elif spec.kind == "urls" %}
+            <textarea id="f_{{ f }}" name="{{ f }}" rows="3" spellcheck="false" placeholder="tgram://bottoken/ChatID">{{ v|join("\n") }}</textarea>
+            <span class="dim">{{ spec.help }}</span>
+          {% else %}
+            {% if spec.kind == "folder" %}
+            <span class="row" style="gap:6px;flex-wrap:nowrap"><input id="f_{{ f }}" name="{{ f }}" value="{{ v }}" spellcheck="false" style="flex:1;min-width:0">
+              <button type="button" class="browse" data-target="f_{{ f }}">Browse</button></span>
+            <div class="picker" id="pick_f_{{ f }}" hidden></div>
+            {% else %}
+            <input id="f_{{ f }}" name="{{ f }}" value="{{ '%g'|format(v) if spec.kind == 'number' else v }}" {% if spec.kind == "number" %}inputmode="decimal" size="8"{% else %}size="34" spellcheck="false"{% endif %}>
+            {% endif %}
+            {% if spec.help %}<span class="dim">{{ spec.help }}</span>{% endif %}
+          {% endif %}
+        </label>
+      {% endfor %}
+      </div>
+      <p class="dim">Folders must be inside <code>{{ conf.media_root }}</code>{% if conf.media_root_host %} (<code>{{ conf.media_root_host }}</code> on the host){% endif %}. A dot marks a value changed here; hover it to see the default.</p>
+      <div class="row">
+        <button class="primary" name="action" value="save">Save settings</button>
+        <button name="action" value="reset" onclick="return confirm('Reset everything except dry run to the defaults? (compose file values where set, otherwise built-in defaults)')">Reset to defaults</button>
+      </div>
+    </form>
+    </div>
+  </dialog>
+<script>
+  (function () {
+    var d = document.getElementById("settings");
+    function open() { if (!d.open) d.showModal(); }
+    document.getElementById("open-settings").onclick = open;
+    document.getElementById("close-settings").onclick = function () { d.close(); };
+    d.addEventListener("close", function () { if (location.hash === "#settings") history.replaceState(null, "", location.pathname); });
+    d.addEventListener("click", function (e) { if (e.target === d) d.close(); });   // click outside to close
+    window.addEventListener("hashchange", function () { if (location.hash === "#settings") open(); });
+    if (location.hash === "#settings") open();
+  })();
+</script>
+
+<script>
+  (function () {
+    function esc(s) { return s.replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+    function load(box, input, path) {
+      box.innerHTML = '<div class="pk-head dim">Loading...</div>';
+      fetch("/api/dirs?path=" + encodeURIComponent(path || ""))
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var h = '<div class="pk-head">' +
+            (d.parent ? '<button type="button" data-go="' + esc(d.parent) + '" title="Up one folder">&uarr; Up</button>' : '') +
+            '<span style="flex:1">' + esc(d.path) + '</span></div><div class="pk-list">';
+          if (d.error) h += '<div class="dim" style="padding:6px 10px">' + esc(d.error) + '</div>';
+          else if (!d.dirs.length) h += '<div class="dim" style="padding:6px 10px">No folders in here.</div>';
+          d.dirs.forEach(function (n) {
+            h += '<button type="button" class="pk-item" data-go="' + esc(d.path.replace(/\/$/, "") + "/" + n) + '">&#128193; ' + esc(n) + '</button>';
+          });
+          h += '</div><div class="pk-foot">' + (d.writable ? '' : '<span class="dim" style="flex:1">Not writable by Spudnik</span>') +
+            '<button type="button" data-cancel>Cancel</button>' +
+            '<button type="button" class="primary" data-pick="' + esc(d.path) + '">Use this folder</button></div>';
+          box.innerHTML = h;
+        })
+        .catch(function () { box.innerHTML = '<div class="pk-head dim">Could not list folders.</div>'; });
+    }
+    document.querySelectorAll(".browse").forEach(function (b) {
+      var input = document.getElementById(b.dataset.target), box = document.getElementById("pick_" + b.dataset.target);
+      b.onclick = function () {
+        if (!box.hidden) { box.hidden = true; return; }
+        box.hidden = false; load(box, input, input.value);
+      };
+      box.addEventListener("click", function (e) {
+        var t = e.target.closest("button"); if (!t) return;
+        if (t.dataset.go) load(box, input, t.dataset.go);
+        else if (t.dataset.pick) { input.value = t.dataset.pick; box.hidden = true; input.focus(); }
+        else if ("cancel" in t.dataset) box.hidden = true;
+      });
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+*.db
+tmdb_api_key
