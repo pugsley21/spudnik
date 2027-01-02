@@ -56,7 +56,7 @@
 </head>
 <body>
 <header>
-  <a href="/" class="row" style="color:inherit;text-decoration:none;align-items:baseline" title="Spudnik home"><img src="/static/logo.svg" alt="" width="40" height="40" style="border-radius:9px"><h1><span>Spud</span>nik</h1><span class="dim" style="margin-left:6px">Movie Renamer</span></a>
+  <a href="/" class="row" style="color:inherit;text-decoration:none;align-items:baseline" title="Spudnik home"><img src="/static/logo.svg" alt="" width="40" height="40" style="border-radius:9px;transform:translateY(27.5%)"><h1><span>Spud</span>nik</h1><span class="dim" style="margin-left:6px">Movie Renamer</span></a>
   <div class="row">
     {% if dry_run %}<span class="tag" style="color:var(--acc);border-color:var(--acc)">DRY RUN</span>{% endif %}
     <span class="dim">Last scan: {{ last_scan|when }}{% if busy %} (scanning now){% endif %}</span>
